@@ -1,0 +1,10 @@
+# Hand photos and templates are private (biometric data)
+data/enroll/*
+data/inputs/*
+templates/*
+results/*
+
+# Created automatically, not needed on GitHub
+.venv/
+__pycache__/
+.vscode/
