@@ -73,6 +73,7 @@ Folder names must match exactly between `enroll` and `inputs`. Never test with t
 - **Evaluate labeled inputs** runs all test photos and shows FAR, FRR and the graph
 - Move the **threshold** slider to see how FAR and FRR change; **Use EER threshold** jumps to the point where FAR = FRR
 - **Check one image** tests a single photo and shows the outline and result
+<img width="625" height="153" alt="image" src="https://github.com/user-attachments/assets/2748708e-fc91-4b7a-836f-c081c519f23a" />
 
 ## Metrics
 
@@ -85,6 +86,10 @@ Folder names must match exactly between `enroll` and `inputs`. Never test with t
 
 A lower threshold is stricter: FAR goes down and FRR goes up.
 
+<img width="483" height="570" alt="image" src="https://github.com/user-attachments/assets/15ed1b3f-25fa-4b76-be4b-868274040128" />
+
+<img width="457" height="245" alt="image" src="https://github.com/user-attachments/assets/428b1100-8402-415b-86dc-98a5c5a7f9fe" />
+
 ## Results
 
 | Metric | Dataset test | Own photos |
@@ -93,6 +98,8 @@ A lower threshold is stricter: FAR goes down and FRR goes up.
 | FRR | [ ]% | [ ]% |
 | EER | [ ]% | [ ]% |
 | Accuracy | [ ]% | [ ]% |
+<img width="457" height="245" alt="image" src="https://github.com/user-attachments/assets/30da0cea-40fe-48f6-853f-5c27737f07a2" />
+
 
 ## Photo tips
 
@@ -117,6 +124,10 @@ The dataset is not included in this repository. Follow its terms of use on the p
 - Needs a plain background
 - Small test sets give rough estimates
 - Finger-by-finger measurements (for example with MediaPipe hand landmarks) would be more distinctive
+- 
+for example here we had a background leak in the image because the background had shadow and it wasnt a good image 
+<img width="277" height="319" alt="image" src="https://github.com/user-attachments/assets/9863a2e3-4e29-4e85-8f05-50a21ddad2f1" />
+
 
 ## Privacy
 
