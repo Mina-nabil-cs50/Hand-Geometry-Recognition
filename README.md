@@ -4,7 +4,8 @@ Recognize people from the shape of their hand. Register trusted people from hand
 
 Built for a Biometrics course project.
 
-<!-- Add a screenshot here: ![App screenshot](docs/screenshot.png) -->
+<img width="1112" height="672" alt="image" src="https://github.com/user-attachments/assets/b424d4c9-1329-412b-9984-9d642a0f5d7f" />
+
 
 ## Features
 
