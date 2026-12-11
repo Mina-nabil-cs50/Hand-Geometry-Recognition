@@ -13,7 +13,6 @@ import csv
 import json
 import os
 
-
 import cv2
 import numpy as np
 
@@ -36,6 +35,7 @@ for folder in (ENROLL_DIR, INPUT_DIR, TEMPLATE_DIR, RESULTS_DIR):
 IMG_SIZE = 256
 DEFAULT_THRESHOLD = 2.77  # from the notebook's EER; tune for your own photos
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp")
+USE_SKIN_SEEDS = True  # True: skin-guided GrabCut (better on real photos). False: original method
 
 FEATURES = [
     "Area", "Perimeter", "Aspect_Ratio", "Circularity",
@@ -83,20 +83,63 @@ def to_canvas(image):
     return canvas
 
 
-def segment_hand(path):
+def _grabcut_rect(canvas):
+    """Original method: GrabCut started from a rectangle covering the whole canvas."""
+    mask = np.zeros((IMG_SIZE, IMG_SIZE), np.uint8)
+    rect = (5, 5, IMG_SIZE - 10, IMG_SIZE - 10)
+    bgd = np.zeros((1, 65), np.float64)
+    fgd = np.zeros((1, 65), np.float64)
+    cv2.grabCut(canvas, mask, rect, bgd, fgd, 5, cv2.GC_INIT_WITH_RECT)
+    return np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+
+
+def _grabcut_skin(canvas):
+    """
+    Better method: find skin-coloured pixels first and use them to tell GrabCut
+    where the hand is. Skin pixels = probably hand, their solid core = surely hand,
+    everything far from skin = surely background (shadows, clothes, table).
+    Returns None if no clear skin region is found.
+    """
+    ycc = cv2.cvtColor(canvas, cv2.COLOR_BGR2YCrCb)
+    skin = cv2.inRange(ycc, (0, 135, 85), (255, 180, 135))
+    small = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, small)
+    skin = cv2.morphologyEx(skin, cv2.MORPH_CLOSE, small)
+
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(skin)
+    if n < 2:
+        return None
+    biggest = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
+    if stats[biggest, cv2.CC_STAT_AREA] < 0.05 * IMG_SIZE ** 2:
+        return None  # not enough skin found
+
+    blob = (labels == biggest).astype(np.uint8) * 255
+    core = cv2.erode(blob, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    near = cv2.dilate(blob, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+
+    mask = np.full((IMG_SIZE, IMG_SIZE), cv2.GC_PR_BGD, np.uint8)
+    mask[blob > 0] = cv2.GC_PR_FGD
+    mask[core > 0] = cv2.GC_FGD
+    mask[near == 0] = cv2.GC_BGD
+
+    bgd = np.zeros((1, 65), np.float64)
+    fgd = np.zeros((1, 65), np.float64)
+    cv2.grabCut(canvas, mask, None, bgd, fgd, 5, cv2.GC_INIT_WITH_MASK)
+    fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    return cv2.morphologyEx(fg, cv2.MORPH_OPEN, small)
+
+
+def segment_hand(path, use_skin=USE_SKIN_SEEDS):
     """GrabCut segmentation. Returns (canvas, largest contour)."""
     image = cv2.imread(path)
     if image is None:
         raise ValueError(f"Cannot read image: {path}")
 
     canvas = to_canvas(image)
-    mask = np.zeros((IMG_SIZE, IMG_SIZE), np.uint8)
-    rect = (5, 5, IMG_SIZE - 10, IMG_SIZE - 10)
-    bgd = np.zeros((1, 65), np.float64)
-    fgd = np.zeros((1, 65), np.float64)
-    cv2.grabCut(canvas, mask, rect, bgd, fgd, 5, cv2.GC_INIT_WITH_RECT)
+    fg = _grabcut_skin(canvas) if use_skin else None
+    if fg is None:
+        fg = _grabcut_rect(canvas)
 
-    fg = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
     contours, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         raise ValueError(f"No hand detected: {os.path.basename(path)}")
