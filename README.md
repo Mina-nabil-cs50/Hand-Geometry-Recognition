@@ -1,37 +1,122 @@
 # Hand Geometry Recognition
 
-Recognizes people from the shape of their hand. Enroll people from photos, then
-check new photos to see if the hand belongs to an enrolled person or is unknown.
-Shows FAR and FRR, and the threshold can be changed in the app.
+Recognize people from the shape of their hand. Register trusted people from hand photos, then check a new photo to see who it is, or reject it as unknown. The app shows FAR, FRR, EER and other metrics, and the decision threshold can be changed live.
 
-## Files
+Built for a Biometrics course project.
 
-- `gui.py` – the app window (run this)
-- `hand_geometry.py` – the recognition code
-- `data/enroll/<name>/` – enrollment photos, one folder per person
-- `data/inputs/<name>/` and `data/inputs/unknown/` – test photos
+<!-- Add a screenshot here: ![App screenshot](docs/screenshot.png) -->
 
-## How to run
+## Features
+
+- Enroll people from photos (3 or more per person)
+- Check a single photo or a whole folder
+- Accepts the closest registered person, or rejects the hand as **unknown**
+- Threshold slider with instant updates
+- Evaluation with FAR, FRR, EER, accuracy, precision, recall, confusion matrix and a FAR/FRR graph
+- Saves per-image results to CSV
+
+## How it works
+
+1. **Preprocess:** resize to a 256 × 256 canvas, keeping the aspect ratio
+2. **Segment:** skin-guided GrabCut cuts the hand out of the background; the largest outline is the hand
+3. **Features:** 8 shape measurements: area, perimeter, aspect ratio, circularity, solidity, extent, number of finger gaps, deepest finger gap
+4. **Template:** the average feature vector of a person's enrollment photos
+5. **Match:** features are standardized, then the Euclidean distance to every template is computed; the closest person is accepted if the distance is below the threshold
+
+## Project structure
 
 ```
+hand-geometry-recognition/
+├── gui.py               # The app window (run this)
+├── hand_geometry.py     # Recognition code: pipeline, templates, matching, evaluation
+├── requirements.txt
+├── data/
+│   ├── enroll/          # One folder per person: enroll/Ahmed/1.jpg, 2.jpg, 3.jpg
+│   └── inputs/          # Test photos, one folder per label (see below)
+├── templates/           # templates.json is created here automatically
+├── results/             # evaluation_results.csv is saved here
+└── notebooks/           # Original research notebook (optional)
+```
+
+## Setup
+
+```bash
+git clone https://github.com/<your-username>/hand-geometry-recognition.git
+cd hand-geometry-recognition
 pip install -r requirements.txt
 python gui.py
 ```
 
-## How to use
+Requires Python 3.9 or newer.
 
-1. Click **Rebuild all from data/enroll folders** to enroll everyone.
-2. Click **Evaluate labeled inputs** to see FAR, FRR and the graph.
-3. Move the **threshold** slider to see how FAR and FRR change.
-4. Click **Check one image** to test a single photo.
+## Usage
 
-## How it works
+**1. Add photos**
 
-Each photo is resized, the hand is cut out with GrabCut, and 8 shape features are
-measured (area, perimeter, aspect ratio, circularity, solidity, extent, number of
-finger gaps, deepest finger gap). A person's template is the average of their
-enrollment photos. A new hand is matched to the closest template, and it is
-accepted only if the distance is below the threshold.
+```
+data/
+├── enroll/
+│   ├── Ahmed/        # 3 photos of Ahmed
+│   └── Sara/         # 3 photos of Sara
+└── inputs/
+    ├── Ahmed/        # different photos of Ahmed (genuine tests)
+    ├── Sara/
+    └── unknown/      # people who are NOT enrolled (impostor tests)
+```
 
-- **FAR** = unknown people wrongly accepted ÷ all unknown photos
-- **FRR** = enrolled people wrongly rejected ÷ all enrolled-people test photos
+Folder names must match exactly between `enroll` and `inputs`. Never test with the same photos you enrolled with.
+
+**2. Run the app** with `python gui.py`
+
+- **Rebuild all from data/enroll folders** registers everyone
+- **Evaluate labeled inputs** runs all test photos and shows FAR, FRR and the graph
+- Move the **threshold** slider to see how FAR and FRR change; **Use EER threshold** jumps to the point where FAR = FRR
+- **Check one image** tests a single photo and shows the outline and result
+
+## Metrics
+
+| Metric | Meaning |
+|---|---|
+| **FAR** | Unknown people wrongly accepted ÷ all unknown test photos |
+| **FRR** | Registered people rejected or mixed up ÷ all genuine test photos |
+| **EER** | Error rate where FAR = FRR (lower is better) |
+| Accuracy, Precision, Recall | Calculated from the confusion matrix (TP, FN, FP, TN) |
+
+A lower threshold is stricter: FAR goes down and FRR goes up.
+
+## Results
+
+| Metric | Dataset test | Own photos |
+|---|---|---|
+| FAR | [ ]% | [ ]% |
+| FRR | [ ]% | [ ]% |
+| EER | [ ]% | [ ]% |
+| Accuracy | [ ]% | [ ]% |
+
+## Photo tips
+
+- Same hand every time (left palm), flat, fingers slightly spread
+- Plain, dark, matte background with no shadows
+- Same camera distance for every photo (area and perimeter are measured in pixels)
+- Leave a small gap around the hand so it doesn't touch the edge of the photo
+- Take 3 photos to enroll and 2 different ones to test each person
+
+## Dataset
+
+Evaluated on the **11K Hands** dataset (palmar left images only):
+
+> M. Afifi, "11K Hands: Gender recognition and biometric identification using a large dataset of hand images," *Multimedia Tools and Applications*, vol. 78, pp. 20835–20854, 2019. DOI: 10.1007/s11042-019-7424-8
+> https://sites.google.com/view/11khands
+
+The dataset is not included in this repository. Follow its terms of use on the project page.
+
+## Limitations
+
+- Area and perimeter depend on camera distance
+- Needs a plain background
+- Small test sets give rough estimates
+- Finger-by-finger measurements (for example with MediaPipe hand landmarks) would be more distinctive
+
+## Privacy
+
+Hand photos and templates are biometric data. `.gitignore` keeps everything inside `data/`, `templates/` and `results/` out of the repository, so only the code is uploaded.
