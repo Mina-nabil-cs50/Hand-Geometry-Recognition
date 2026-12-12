@@ -42,7 +42,7 @@ hand-geometry-recognition/
 ## Setup
 
 ```bash
-git clone https://github.com/<your-username>/hand-geometry-recognition.git
+git clone https://github.com/<Mina-nabil-cs50>/hand-geometry-recognition.git
 cd hand-geometry-recognition
 pip install -r requirements.txt
 python gui.py
